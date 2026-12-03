@@ -143,4 +143,7 @@ resource "cato_always_on_rule_bulk" "all_ao_rules" {
 
   section_data = local.move_section_data
   rule_data    = local.move_rule_data
+
+  # Schedule a publish when a rule changes in place and keeps its position.
+  publish_trigger = sha256(jsonencode(local.rule_bodies))
 }
