@@ -1,8 +1,7 @@
 # Terraform Cato Bulk Always-On Rules Module
 
 > [!IMPORTANT]
-> This module targets the Cato Terraform provider `2.0.0` (general
-> availability). Ensure your configuration resolves provider `2.0.0` or newer.
+> This module requires Cato Terraform provider `2.0.1` or newer.
 
 
 Bulk-manages the Cato **ZTNA Always-On (ztnaAlwaysOn)** policy from a single
@@ -63,9 +62,11 @@ retained for brownfield import). The `rule` object carries:
 | `cato_always_on_rule.rules` | rule name | placement: managed section → `LAST_IN_SECTION`; sectionless → `LAST_IN_POLICY` |
 | `cato_always_on_rule_bulk.all_ao_rules` | — | orders sections (`section_index`) and rules (`index_in_section`) and **publishes** |
 
-**Publishing:** `cato_always_on_rule` and `cato_always_on_section` save to the
-draft policy only — `cato_always_on_rule_bulk` is the Always-On stack's single
-publisher. Without it, applies never go live.
+**Publishing.** The rule and section resources write to the Always-On draft.
+The bulk resource publishes the policy after those writes. Its `publish_trigger`
+tracks the configured rule bodies, so editing a rule in place (for example,
+changing its anti-tamper mode) schedules publication in the same apply even
+when its position stays the same.
 
 This is a flat policy: no sub-policies exist for this policy type. Both
 sectionless (rules at the policy root, `section_name: ""`) and sectioned
