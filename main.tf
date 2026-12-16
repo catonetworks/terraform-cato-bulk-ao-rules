@@ -1,5 +1,7 @@
 # terraform-cato-bulk-ao-rules
 #
+# section_id_to_start_after (variable) is reserved; this family has no cato_bulk_*_move_rule resource to wire it into yet.
+#
 # Bulk-manages the Cato ZTNA Always-On (ztnaAlwaysOn) policy from one JSON
 # export produced by `catocli export ao_rules`:
 #   sections[]           flat sections ({section_index, section_name, section_id})
@@ -143,4 +145,31 @@ resource "cato_always_on_rule_bulk" "all_ao_rules" {
 
   section_data = local.move_section_data
   rule_data    = local.move_rule_data
+}
+
+# ───────────────────────────────────────────────────────────────────────────
+# Brownfield adoption — import_from_ids (Terraform >= 1.16; import blocks in a
+# module). When var.import_from_ids = true, adopt this family's existing objects
+# into state by their Cato id (read from the same export JSON parsed above)
+# instead of creating them. Each for_each mirrors the matching resource's
+# for_each key EXACTLY so the import targets line up; the id comes from the
+# export. When false (default) every for_each is {} -> no imports, normal create.
+# Sections with no section_id (default-only / placeholder) are skipped: nothing
+# to import, so they are created. Flat policy: no sub-policies exist for this
+# policy type. The move/bulk resource and guard are synthetic (no live object)
+# and are never imported.
+# ───────────────────────────────────────────────────────────────────────────
+import {
+  for_each = var.import_from_ids ? {
+    for k, s in local.sections_data : k => s
+    if try(s.section_id, null) != null && try(s.section_id, "") != ""
+  } : {}
+  to = cato_always_on_section.sections[each.key]
+  id = each.value.section_id
+}
+
+import {
+  for_each = var.import_from_ids ? local.rules_by_name : {}
+  to       = cato_always_on_rule.rules[each.key]
+  id       = each.value.rule.id
 }
